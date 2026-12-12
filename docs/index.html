@@ -29,6 +29,13 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--mut
 <h1>لوحة تحكم أذكار الصلاة</h1>
 <p class="sub">بانر الرئيسية · إرسال إشعار · تشغيل وإيقاف الشات<br><a href="#" style="color:#82948E;font-size:11px" onclick="localStorage.removeItem('azkar_dash_key');location.reload();return false">تغيير رمز اللوحة</a></p>
 
+<div class="card" id="keyCard" style="display:none">
+  <h2>رمز اللوحة</h2>
+  <label>اكتب الرمز مرة واحدة — بيتحفظ في المتصفح ده بس</label>
+  <input id="keyInp" placeholder="azk-...">
+  <button onclick="saveKey()">حفظ الرمز</button>
+</div>
+
 <div class="card">
   <h2>بانر الرئيسية</h2>
   <label>العنوان</label>
@@ -68,8 +75,11 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--mut
 const URL_BASE='https://xusgsvqawxabvmqinlvo.supabase.co';
 const KEY='sb_publishable_H6IGFl4elqSCYAixzEUn_Q_cDfPbORV';
 let DASH=localStorage.getItem('azkar_dash_key')||'';
-function ensureKey(){
-  if(!DASH){const v=prompt('اكتب رمز اللوحة (مرة واحدة بس)');if(v){DASH=v.trim();localStorage.setItem('azkar_dash_key',DASH);}}
+function showKeyCard(on){document.getElementById('keyCard').style.display=on?'block':'none';}
+function saveKey(){
+  const v=document.getElementById('keyInp').value.trim();
+  if(!v){log('اكتب الرمز الأول');return;}
+  DASH=v;localStorage.setItem('azkar_dash_key',DASH);showKeyCard(false);log('تم حفظ الرمز ✓');loadNotifs();
 }
 function log(m){document.getElementById('log').textContent=m;}
 async function api(path,opts={}){
@@ -113,8 +123,7 @@ async function loadNotifs(){
   }catch(e){}
 }
 function esc(s){return String(s||'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
-ensureKey();
-if(DASH){loadNotifs();}else{log('محتاج رمز اللوحة الأول.');}
+if(DASH){showKeyCard(false);loadNotifs();}else{showKeyCard(true);log('اكتب رمز اللوحة عشان تقدر تنشر.');}
 </script>
 </body>
 </html>
