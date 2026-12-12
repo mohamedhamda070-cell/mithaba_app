@@ -80,6 +80,9 @@ class ChatMessage {
       );
 }
 
+/// نتيجة محاولة الإرسال — عشان الشاشة تفرق بين «الاسم ممنوع» و«الشات مقفول» و«فشل».
+enum ChatSendResult { ok, banned, closed, failed }
+
 /// كل التعامل مع جروب المحتوى الديني — Supabase، والكاش على الجهاز.
 class ChatService {
   static const String _base = AppConfig.supabaseUrl;
@@ -227,21 +230,19 @@ class ChatService {
     return 0;
   }
 
+  /// جدول الحظر مقفول على اللوحة، فالتطبيق بيسأل دالة على السيرفر.
   static Future<bool> isBanned(String name) async {
     try {
-      final q = Uri.encodeComponent(name);
       final r = await http
-          .get(Uri.parse('$_base/rest/v1/azkar_chat_bans?select=name&name=eq.$q'),
-              headers: _h)
+          .post(Uri.parse('$_base/rest/v1/rpc/azkar_chat_is_banned'),
+              headers: _h, body: jsonEncode({'p_name': name.trim()}))
           .timeout(const Duration(seconds: 8));
-      if (r.statusCode == 200) {
-        return (jsonDecode(r.body) as List).isNotEmpty;
-      }
+      if (r.statusCode == 200) return jsonDecode(r.body) == true;
     } catch (_) {}
     return false;
   }
 
-  static Future<bool> send({
+  static Future<ChatSendResult> send({
     required String sender,
     required String kind,
     String? body,
@@ -260,9 +261,15 @@ class ChatService {
             }),
           )
           .timeout(const Duration(seconds: 15));
-      return r.statusCode == 201 || r.statusCode == 200;
+      if (r.statusCode == 201 || r.statusCode == 200) return ChatSendResult.ok;
+      if (r.statusCode == 401 || r.statusCode == 403) {
+        if (await isBanned(sender)) return ChatSendResult.banned;
+        final st = await fetchState();
+        if (!st.enabled) return ChatSendResult.closed;
+      }
+      return ChatSendResult.failed;
     } catch (_) {
-      return false;
+      return ChatSendResult.failed;
     }
   }
 

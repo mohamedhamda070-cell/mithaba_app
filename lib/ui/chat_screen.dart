@@ -165,6 +165,23 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
+  /// بعد فشل الإرسال: نفرّق بين الاسم الممنوع والشات المقفول.
+  Future<void> _afterFail(ChatSendResult res, String fallback) async {
+    if (!mounted) return;
+    if (res == ChatSendResult.banned) {
+      setState(() => _banned = true);
+      _toast('الاسم ده ممنوع من المشاركة في الجروب');
+      return;
+    }
+    if (res == ChatSendResult.closed) {
+      final st = await ChatService.fetchState();
+      if (mounted) setState(() => _state = st);
+      _toast('الشات مقفول حاليًا');
+      return;
+    }
+    _toast(fallback);
+  }
+
   bool get _canSend => _state.enabled && !_banned && _me != null;
 
   Future<void> _sendText() async {
@@ -176,11 +193,11 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     setState(() => _sending = true);
     final isLink = t.startsWith('http://') || t.startsWith('https://');
-    final ok = await ChatService.send(
+    final res = await ChatService.send(
         sender: _me!, kind: isLink ? 'link' : 'text', body: t);
     if (!mounted) return;
     setState(() => _sending = false);
-    if (ok) {
+    if (res == ChatSendResult.ok) {
       _txt.clear();
       await _refreshQuiet();
       if (_scroll.hasClients) {
@@ -188,13 +205,13 @@ class _ChatScreenState extends State<ChatScreen> {
             duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
       }
     } else {
-      _toast('الرسالة مبعتتش — جرّب تاني');
+      await _afterFail(res, 'الرسالة مبعتتش — جرّب تاني');
     }
   }
 
   Future<void> _pickImage() async {
     if (!_canSend) {
-      _toast('الشات مقفول حاليًا');
+      _toast(_banned ? 'الاسم ده ممنوع من المشاركة في الجروب' : 'الشات مقفول حاليًا');
       return;
     }
     final x = await ImagePicker().pickImage(
@@ -208,20 +225,20 @@ class _ChatScreenState extends State<ChatScreen> {
       _toast('الصورة مرفعتش — جرّب تاني');
       return;
     }
-    final ok =
+    final res =
         await ChatService.send(sender: _me!, kind: 'image', media: url);
     if (!mounted) return;
     setState(() => _sending = false);
-    if (ok) {
+    if (res == ChatSendResult.ok) {
       await _refreshQuiet();
     } else {
-      _toast('الصورة مبعتتش');
+      await _afterFail(res, 'الصورة مبعتتش');
     }
   }
 
   Future<void> _toggleRecord() async {
     if (!_canSend) {
-      _toast('الشات مقفول حاليًا');
+      _toast(_banned ? 'الاسم ده ممنوع من المشاركة في الجروب' : 'الشات مقفول حاليًا');
       return;
     }
     if (_recording) {
@@ -241,11 +258,15 @@ class _ChatScreenState extends State<ChatScreen> {
         _toast('التسجيل مرفعش — جرّب تاني');
         return;
       }
-      final ok =
+      final res =
           await ChatService.send(sender: _me!, kind: 'voice', media: url);
       if (!mounted) return;
       setState(() => _sending = false);
-      if (ok) await _refreshQuiet();
+      if (res == ChatSendResult.ok) {
+        await _refreshQuiet();
+      } else {
+        await _afterFail(res, 'التسجيل مبعتش');
+      }
       return;
     }
     if (!await _recorder.hasPermission()) {
