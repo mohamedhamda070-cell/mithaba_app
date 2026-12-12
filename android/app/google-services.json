@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "458437238787",
+    "project_id": "azkar-alsalah-3c602",
+    "storage_bucket": "azkar-alsalah-3c602.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:458437238787:android:23be7e12876f40b4cbae36",
+        "android_client_info": {
+          "package_name": "com.mithaba.mithaba"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDovLKo3djdRbs963vqKdbj-geRWyzMTrg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

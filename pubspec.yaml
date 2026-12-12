@@ -20,6 +20,8 @@ dependencies:
   http: ^1.7.0
   path_provider: ^2.1.6
   audioplayers: ^6.8.1
+  firebase_core: ^5.2.0
+  firebase_messaging: ^17.1.0
 
 dev_dependencies:
   flutter_test:
