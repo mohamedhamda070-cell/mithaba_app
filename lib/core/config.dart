@@ -1,0 +1,11 @@
+/// إعدادات الاتصال باللوحة (Supabase — مشروع مشترك، جداول بادئتها azkar_)
+class AppConfig {
+  static const String supabaseUrl = 'https://xusgsvqawxabvmqinlvo.supabase.co';
+  static const String supabaseKey = 'sb_publishable_H6IGFl4elqSCYAixzEUn_Q_cDfPbORV';
+  static bool get configured => supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;
+  static const String bannerTable = 'azkar_banners';
+  static const String notifTable = 'azkar_notifications';
+  static const String chatTable = 'azkar_chat_state';
+  static const String soundRaw = 'azkar_salah';
+  static const String channelId = 'azkar_push_v1';
+}

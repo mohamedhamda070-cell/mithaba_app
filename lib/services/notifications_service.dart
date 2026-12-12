@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -5,7 +8,9 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../core/app_settings.dart';
+import '../core/config.dart';
 import '../core/prayer_calculator.dart';
+import 'remote_service.dart';
 
 /// يُطلق اسم الصلاة عند الضغط على إشعار الأذان لتفتح شاشة الأذان
 final ValueNotifier<String?> adhanTrigger = ValueNotifier<String?>(null);
@@ -138,5 +143,44 @@ class NotificationsService {
       final i = '0123456789'.indexOf(c);
       return i >= 0 ? digits[i] : c;
     }).join();
+  }
+
+  /// إشعار من لوحة التحكم: نص محمد + صوت «أذكار الصلاة» + هزاز
+  static Future<void> showPush(int id, String title, String body) async {
+    if (!_ready) return;
+    final details = AndroidNotificationDetails(
+      AppConfig.channelId,
+      'إشعارات أذكار الصلاة',
+      channelDescription: 'إشعارات بتوصل من لوحة التحكم',
+      importance: Importance.max,
+      priority: Priority.high,
+      playSound: true,
+      sound: const RawResourceAndroidNotificationSound(AppConfig.soundRaw),
+      enableVibration: true,
+      vibrationPattern: Int64List.fromList(const [0, 500, 200, 500]),
+      styleInformation: BigTextStyleInformation(body),
+    );
+    await _plugin.show(
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: NotificationDetails(android: details),
+    );
+  }
+
+  static Timer? _pushTimer;
+
+  /// يسحب رسائل اللوحة كل ١٠ دقايق ويعرض الجديد منها
+  static void startPushPolling() {
+    _pushTimer?.cancel();
+    Future<void> check() async {
+      final messages = await RemoteService.fetchNewMessages();
+      for (final m in messages) {
+        await showPush(m.id, m.title, m.body);
+      }
+    }
+
+    check();
+    _pushTimer = Timer.periodic(const Duration(minutes: 10), (_) => check());
   }
 }

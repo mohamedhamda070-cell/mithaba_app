@@ -5,6 +5,7 @@ import '../core/app_settings.dart';
 import '../core/format.dart';
 import '../core/prayer_calculator.dart';
 import 'adhan_screen.dart';
+import 'banner_card.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -52,6 +53,7 @@ class HomeScreen extends StatelessWidget {
             _FootLine(p: p),
             _DateRow(p: p),
             const _VerseBanner(),
+            const BannerCard(),
             Expanded(child: _PrayerList(p: p)),
           ],
         );
