@@ -6,7 +6,7 @@ import '../core/app_settings.dart';
 import '../core/format.dart';
 import '../core/prayer_calculator.dart';
 import 'adhan_screen.dart';
-import 'placeholder_screen.dart';
+import 'chat_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -217,16 +217,11 @@ class SettingsScreen extends StatelessWidget {
                       ),
                       _Row(
                         title: 'جروب المحتوى الديني',
-                        sub: 'دخول بالاسم فقط · نشر نصوص وصور · إدارة من لوحة التحكم',
+                        sub: 'دخول بالاسم فقط · نصوص وصور وتعليقات صوتية',
                         icon: Icons.forum_outlined,
-                        badge: 'قريباً',
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => const ComingSoonScreen(
-                              title: 'جروب المحتوى الديني',
-                              note: 'هيتفتح قريب: دخول بالاسم بس من غير تسجيل، وأي حد ينشر نص أو صورة، وصاحب التطبيق يقدر يحذف الرسائل ويمنع عضو ويثبّت رسالة من لوحة التحكم.',
-                              icon: Icons.forum_outlined,
-                            ),
+                            builder: (_) => const ChatScreen(),
                           ),
                         ),
                       ),
