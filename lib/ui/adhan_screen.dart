@@ -1,3 +1,4 @@
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'dart:async';
@@ -16,19 +17,30 @@ class AdhanScreen extends StatefulWidget {
   State<AdhanScreen> createState() => _AdhanScreenState();
 }
 
-class _AdhanScreenState extends State<AdhanScreen> {
+class _AdhanScreenState extends State<AdhanScreen> with WidgetsBindingObserver {
   StreamSubscription? _accel;
   bool _silenced = false;
+  final AudioPlayer _player = AudioPlayer();
+
+  Future<void> _playAdhan() async {
+    try {
+      await _player.setReleaseMode(ReleaseMode.stop);
+      await _player.play(AssetSource('audio/adhan.mp3'));
+    } catch (_) {}
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _playAdhan();
     final c = AppController.instance;
     if (c.settings.flipToSilence) {
       _accel = accelerometerEventStream().listen((e) {
         // قلب الهاتف على وجهه: z سالب بقوة
         if (e.z < -7.5 && !_silenced) {
           setState(() => _silenced = true);
+          _player.stop();
           Future.delayed(const Duration(milliseconds: 600), _close);
         }
       });
@@ -41,8 +53,19 @@ class _AdhanScreenState extends State<AdhanScreen> {
   }
 
   @override
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // قفل الشاشة أو خروج التطبيق: الأذان يقف
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+      _player.stop();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _accel?.cancel();
+    _player.dispose();
     super.dispose();
   }
 
