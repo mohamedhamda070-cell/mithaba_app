@@ -27,7 +27,7 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--mut
 </head>
 <body>
 <h1>لوحة تحكم أذكار الصلاة</h1>
-<p class="sub">بانر الرئيسية · إرسال إشعار · تشغيل وإيقاف الشات</p>
+<p class="sub">بانر الرئيسية · إرسال إشعار · تشغيل وإيقاف الشات<br><a href="#" style="color:#82948E;font-size:11px" onclick="localStorage.removeItem('azkar_dash_key');location.reload();return false">تغيير رمز اللوحة</a></p>
 
 <div class="card">
   <h2>بانر الرئيسية</h2>
@@ -67,7 +67,10 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--mut
 <script>
 const URL_BASE='https://xusgsvqawxabvmqinlvo.supabase.co';
 const KEY='sb_publishable_H6IGFl4elqSCYAixzEUn_Q_cDfPbORV';
-const DASH='azk-9f3c71d2';
+let DASH=localStorage.getItem('azkar_dash_key')||'';
+function ensureKey(){
+  if(!DASH){const v=prompt('اكتب رمز اللوحة (مرة واحدة بس)');if(v){DASH=v.trim();localStorage.setItem('azkar_dash_key',DASH);}}
+}
 function log(m){document.getElementById('log').textContent=m;}
 async function api(path,opts={}){
   const r=await fetch(URL_BASE+'/rest/v1/'+path,{...opts,headers:{
@@ -110,7 +113,8 @@ async function loadNotifs(){
   }catch(e){}
 }
 function esc(s){return String(s||'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
-loadNotifs();
+ensureKey();
+if(DASH){loadNotifs();}else{log('محتاج رمز اللوحة الأول.');}
 </script>
 </body>
 </html>
