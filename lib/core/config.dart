@@ -6,6 +6,6 @@ class AppConfig {
   static const String bannerTable = 'azkar_banners';
   static const String notifTable = 'azkar_notifications';
   static const String chatTable = 'azkar_chat_state';
-  static const String soundRaw = 'azkar_salah';
+  static const String soundRaw = 'azkar_notif';
   static const String channelId = 'azkar_push_v1';
 }
