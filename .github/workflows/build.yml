@@ -61,6 +61,14 @@ jobs:
           rm -f Cairo-VF.ttf
           ls -la
 
+      - name: تركيب أيقونات التطبيق
+        run: |
+          if [ -f assets/logo.b64 ]; then
+            base64 -d assets/logo.b64 > /tmp/logo.png
+            python3 -m pip install --quiet pillow
+            python3 tool/make_icons.py /tmp/logo.png
+          fi
+
       - name: تنزيل الحزم
         run: flutter pub get
 
