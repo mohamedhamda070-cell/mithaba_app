@@ -173,8 +173,9 @@ class PrayerCalculator {
     required CalcMethod method,
     int asrFactor = 1,
     Map<Prayer, int> offsets = const {},
+    double? tzOffsetHours,
   }) {
-    final tzOffset = date.timeZoneOffset.inMinutes / 60.0;
+    final tzOffset = tzOffsetHours ?? date.timeZoneOffset.inMinutes / 60.0;
     final jd = julian(date.year, date.month, date.day) - longitude / (15.0 * 24.0);
     final (decl, eqt) = _sunPosition(jd + 0.5);
 

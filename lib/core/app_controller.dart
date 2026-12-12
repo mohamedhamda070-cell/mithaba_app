@@ -81,10 +81,11 @@ class AppController extends ChangeNotifier {
         method: settings.method,
         asrFactor: settings.asrFactor,
         offsets: settings.manualOffsets,
+        tzOffsetHours: settings.tzOffsetHours(day),
       );
 
   void recompute() {
-    final now = DateTime.now();
+    final now = settings.nowWall();
     final d0 = DateTime(now.year, now.month, now.day);
     today = _compute(d0);
     tomorrow = _compute(d0.add(const Duration(days: 1)));
@@ -124,7 +125,7 @@ class AppController extends ChangeNotifier {
   }
 
   void _tick() {
-    final now = DateTime.now();
+    final now = settings.nowWall();
     final wasNext = nextPrayer;
     _refresh(now);
     if (remaining.isNegative) {
@@ -137,8 +138,8 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  HijriDate get hijri =>
-      HijriDate.fromGregorian(DateTime.now(), offsetDays: settings.hijriOffset);
+  HijriDate get hijri => HijriDate.fromGregorian(settings.nowWall(),
+      offsetDays: settings.hijriOffset);
 
   Future<void> update(void Function(AppSettings s) change) async {
     change(settings);

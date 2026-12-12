@@ -6,6 +6,7 @@ import '../core/app_settings.dart';
 import '../core/format.dart';
 import '../core/prayer_calculator.dart';
 import 'adhan_screen.dart';
+import 'placeholder_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -107,7 +108,7 @@ class SettingsScreen extends StatelessWidget {
                       ),
                       _Row(
                         title: 'الموقع',
-                        sub: '${s.placeName} · ${s.useGps ? 'GPS' : s.city.name}',
+                        sub: s.useGps ? '${s.placeName} · GPS' : s.city.name,
                         icon: Icons.my_location,
                         onTap: () => _locationSheet(context, c),
                       ),
@@ -215,12 +216,37 @@ class SettingsScreen extends StatelessWidget {
                         onTap: () => _reliabilitySheet(context),
                       ),
                       _Row(
+                        title: 'جروب المحتوى الديني',
+                        sub: 'دخول بالاسم فقط · نشر نصوص وصور · إدارة من لوحة التحكم',
+                        icon: Icons.forum_outlined,
+                        badge: 'قريباً',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const ComingSoonScreen(
+                              title: 'جروب المحتوى الديني',
+                              note: 'هيتفتح قريب: دخول بالاسم بس من غير تسجيل، وأي حد ينشر نص أو صورة، وصاحب التطبيق يقدر يحذف الرسائل ويمنع عضو ويثبّت رسالة من لوحة التحكم.',
+                              icon: Icons.forum_outlined,
+                            ),
+                          ),
+                        ),
+                      ),
+                      _Row(
                         title: 'لوحة تحكم النصوص',
                         sub: 'نصوص الأذكار والإشعارات · مكان محجوز',
                         icon: Icons.dashboard_customize_outlined,
                         badge: 'قريباً',
                         onTap: () => _info(context, 'لوحة تحكم النصوص',
                             'مكان محجوز للمرحلة القادمة: تعديل نصوص الأذكار ورسائل الإشعارات من داخل التطبيق.'),
+                      ),
+                      _Row(
+                        title: 'حول التطبيق',
+                        sub: 'من صنع التطبيق · وبدون إعلانات',
+                        icon: Icons.info_outline_rounded,
+                        onTap: () => _info(
+                          context,
+                          'حول التطبيق',
+                          'تم تصميم واجهة التطبيق من أفكار محمد التلو لكي يبقى التطبيق الأفضل وبدون إعلانات نهائيًا ولا يوجد أي رابح من التطبيق ونشكركم جميعًا على دعمكم لنا وأي استفسار يمكنكم الاتصال بنا من خلال مركز الدعم والصيانة',
+                        ),
                       ),
                       _Row(
                         title: 'الأذكار والمصحف',

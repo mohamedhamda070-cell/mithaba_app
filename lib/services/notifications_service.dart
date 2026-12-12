@@ -67,7 +67,7 @@ class NotificationsService {
     await cancelAll();
     if (!s.adhanEnabled) return;
 
-    final now = DateTime.now();
+    final now = s.nowWall();
     final times = PrayerCalculator.compute(
       date: now,
       latitude: s.lat,
@@ -75,7 +75,12 @@ class NotificationsService {
       method: s.method,
       asrFactor: s.asrFactor,
       offsets: s.manualOffsets,
+      tzOffsetHours: s.tzOffsetHours(now),
     );
+    // المواقيت محسوبة بساعة المدينة — نجدولها في منطقتها الزمنية الصح
+    final cityLoc = tz.getLocation(s.tzName);
+    tz.TZDateTime sched(DateTime d) =>
+        tz.TZDateTime(cityLoc, d.year, d.month, d.day, d.hour, d.minute, d.second);
 
     var id = 1;
     for (final p in times.order) {
@@ -87,7 +92,7 @@ class NotificationsService {
         id: id,
         title: 'أذكار الصلاة · ${p.arName}',
         body: 'حان الآن وقت صلاة ${p.arName} — الله أكبر',
-        scheduledDate: tz.TZDateTime.from(next, tz.local),
+        scheduledDate: sched(next),
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             'adhan_channel',
@@ -118,7 +123,7 @@ class NotificationsService {
           id: 100 + id,
           title: 'الإقامة بعد ${arNumShort(s.preIqamaMinutes)} دقيقة',
           body: 'استعد لصلاة ${p.arName} — الإقامة ${s.preIqamaMinutes} دقيقة',
-          scheduledDate: tz.TZDateTime.from(nextAlert, tz.local),
+          scheduledDate: sched(nextAlert),
           notificationDetails: const NotificationDetails(
             android: AndroidNotificationDetails(
               'iqama_channel',
