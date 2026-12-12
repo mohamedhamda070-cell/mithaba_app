@@ -8,6 +8,8 @@ import 'ui/downloads_screen.dart';
 import 'ui/home_screen.dart';
 import 'ui/placeholder_screen.dart';
 import 'ui/qibla_screen.dart';
+import 'ui/media_screen.dart';
+import 'ui/quran_screen.dart';
 import 'ui/settings_screen.dart';
 import 'ui/theme.dart';
 import 'ui/widgets.dart';
@@ -100,13 +102,10 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final pages = [
       HomeScreen(onOpenSettings: _openSettings),
-      const ComingSoonScreen(
-        title: 'المصحف والقرآن الصوتي',
-        note: 'المرحلة الثالثة — المصحف كامل مع تلاوات القراء (السيد سعيد، السلكاوي، ومكتبة mp3quran).',
-        icon: Icons.menu_book_outlined,
-      ),
+      const QuranScreen(),
       const QiblaScreen(),
       const AthkarScreen(),
+      const MediaScreen(),
       const DownloadsScreen(),
     ];
     return Scaffold(
