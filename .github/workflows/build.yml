@@ -1,0 +1,62 @@
+name: build-apk
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    if: "!contains(github.event.head_commit.message, 'chore: unpack source')"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: فك ضغط الكود المصدري (لو موجود)
+        run: |
+          if [ -f source.zip ]; then
+            mkdir -p /tmp/src
+            unzip -o -q source.zip -d /tmp/src
+            cp -a /tmp/src/. ./
+            rm -f source.zip
+            git config user.name "mithaba-bot"
+            git config user.email "bot@users.noreply.github.com"
+            git add -A
+            git commit -m "chore: unpack source" || echo "nothing to commit"
+            git push origin HEAD:main || echo "push skipped"
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - name: تنزيل الحزم
+        run: flutter pub get
+
+      - name: تحليل الكود
+        run: flutter analyze || true
+
+      - name: بناء APK
+        run: flutter build apk --release
+
+      - name: تجهيز الملف
+        run: cp build/app/outputs/flutter-apk/app-release.apk azkar-alsalah.apk
+
+      - name: نشر الإصدار
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "أذكار الصلاة — أحدث نسخة"
+          body: "مواقيت الصلاة والأذان والقبلة — تعمل أوفلاين."
+          files: azkar-alsalah.apk
+          make_latest: true
