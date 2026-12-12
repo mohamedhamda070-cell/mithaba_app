@@ -8,6 +8,9 @@ class AppConfig {
   static const String chatTable = 'azkar_chat_state';
   static const String devicesTable = 'azkar_devices';
   static const String fcmTable = 'azkar_fcm';
+  static const String radioTable = 'azkar_radio';
+  static const String tvTable = 'azkar_tv';
+  static const String itemsTable = 'azkar_items';
   static const String soundRaw = 'azkar_notif';
   static const String channelId = 'azkar_push_v1';
 }
