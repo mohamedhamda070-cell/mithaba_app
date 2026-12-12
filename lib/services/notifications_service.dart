@@ -92,6 +92,7 @@ class NotificationsService {
             priority: Priority.max,
             category: AndroidNotificationCategory.alarm,
             fullScreenIntent: s.fullScreenAdhan,
+            largeIcon: const DrawableResourceAndroidBitmap('ic_notification'),
             playSound: true,
             enableVibration: s.vibrate,
             visibility: NotificationVisibility.public,

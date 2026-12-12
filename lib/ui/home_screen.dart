@@ -73,18 +73,21 @@ class _Header extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: u(context, 34),
-            height: u(context, 34),
+            width: u(context, 38),
+            height: u(context, 38),
+            padding: EdgeInsets.all(u(context, 4)),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(u(context, 11)),
+              borderRadius: BorderRadius.circular(u(context, 12)),
               border: Border.all(color: p.lineStrong, width: 1.2),
               gradient: LinearGradient(colors: [
                 p.gold.withValues(alpha: 0.12),
                 p.gold.withValues(alpha: 0.02),
               ]),
             ),
-            child: Icon(Icons.mosque_outlined,
-                size: u(context, 17), color: p.gold),
+            child: Image.asset('assets/images/logo_mark.png',
+                fit: BoxFit.contain,
+                errorBuilder: (c, e, s) =>
+                    Icon(Icons.mosque_outlined, size: u(context, 17), color: p.gold)),
           ),
           SizedBox(width: u(context, 9)),
           Text(
