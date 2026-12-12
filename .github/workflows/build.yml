@@ -69,6 +69,43 @@ jobs:
             python3 tool/make_icons.py /tmp/logo.png
           fi
 
+      - name: تجهيز صوت الأذان (أوفلاين جوه الـAPK)
+        run: |
+          mkdir -p assets/audio
+          curl -sSL --retry 3 -m 180 -o assets/audio/adhan.mp3 "https://archive.org/download/AdhanMisharyRashid/Adhan%20Mishary%20Rashid.mp3"
+          python3 -c "
+          import os,sys
+          p='assets/audio/adhan.mp3'
+          n=os.path.getsize(p) if os.path.exists(p) else 0
+          print('adhan bytes:', n)
+          sys.exit(0 if n > 200000 else 1)
+          "
+
+      - name: تجهيز نص المصحف (أوفلاين جوه الـAPK)
+        run: |
+          mkdir -p assets/data
+          python3 - <<'PY'
+          import json, re, urllib.request
+          url = 'https://api.alquran.cloud/v1/quran/quran-uthmani'
+          with urllib.request.urlopen(url, timeout=120) as r:
+              d = json.load(r)
+          surahs = d['data']['surahs']
+          base = surahs[0]['ayahs'][0]['text'].replace('\ufeff', '').strip()
+          marks = re.compile('[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08F0-\u08FF]')
+          out = []
+          for s in surahs:
+              n = s['number']
+              name = marks.sub('', s['name'].replace('سُورَةُ', '').replace('سُورَةَ', '')).strip()
+              ayat = [a['text'].replace('\ufeff', '') for a in s['ayahs']]
+              if n not in (1, 9) and ayat and ayat[0].startswith(base):
+                  ayat[0] = ayat[0][len(base):].strip()
+              out.append({'n': n, 'name': name, 'ayat': ayat})
+          assert len(out) == 114 and sum(len(x['ayat']) for x in out) == 6236, 'quran data incomplete'
+          with open('assets/data/quran.json', 'w', encoding='utf-8') as f:
+              json.dump({'surahs': out}, f, ensure_ascii=False, separators=(',', ':'))
+          print('quran.json bytes:', __import__('os').path.getsize('assets/data/quran.json'))
+          PY
+
       - name: تنزيل الحزم
         run: flutter pub get
 
