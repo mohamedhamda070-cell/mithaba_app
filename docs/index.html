@@ -64,10 +64,15 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--mut
   <input id="chatName" placeholder="جروب أذكار الصلاة">
   <label>صورة الجروب (رابط)</label>
   <input id="chatImg" placeholder="https://...">
+  <label>خلفية الشات — رابط صورة</label>
+  <input id="chatBg" placeholder="https://... أو ارفع صورة من تحت">
+  <input type="file" id="chatBgFile" accept="image/*" onchange="pickChatBg(this)" style="margin-top:8px">
+  <div id="chatBgPrev" style="margin-top:8px"></div>
   <div class="switch">
     <select id="chatSel"><option value="true">مفتوح</option><option value="false">مقفول</option></select>
     <button onclick="saveChat()">حفظ</button>
   </div>
+  <div id="chatMod" style="margin-top:14px"></div>
 </div>
 
 <div class="card">
@@ -153,17 +158,67 @@ async function sendNotif(){
     }nTitle.value='';nBody.value='';loadNotifs();
   }catch(e){log('خطأ: '+e.message);}
 }
+async let BG_DATA='';
 async function saveChat(){
   try{
     await api('azkar_chat_state?id=eq.1',{method:'PATCH',body:JSON.stringify({enabled:chatSel.value==='true',chat_name:chatName.value,chat_image:chatImg.value||null,updated_at:new Date().toISOString()})});
+    await saveChatBg(BG_DATA||document.getElementById('chatBg').value.trim());
     log('تم حفظ حالة الشات ✓');
   }catch(e){log('خطأ: '+e.message);}
+}
+async function saveChatBg(url){
+  const body=JSON.stringify({kind:'chat_bg',section:'chat',section_title:'chat_bg',text:url||'',active:true});
+  const rows=await api('azkar_items?kind=eq.chat_bg',{method:'PATCH',body});
+  if(!rows||!rows.length){await api('azkar_items',{method:'POST',body});}
+}
+function pickChatBg(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  const img=new Image();
+  img.onload=function(){
+    const max=1080,sc=Math.min(1,max/img.width);
+    const c=document.createElement('canvas');
+    c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    BG_DATA=c.toDataURL('image/jpeg',0.8);
+    document.getElementById('chatBg').value='';
+    document.getElementById('chatBgPrev').innerHTML='<img src="'+BG_DATA+'" style="width:130px;border-radius:10px;border:1px solid #333">';
+    log('الصورة اتجهزت — اضغط حفظ');
+  };
+  img.src=URL.createObjectURL(f);
 }
 async function loadChat(){
   try{
     const rows=await api('azkar_chat_state?select=enabled,chat_name,chat_image&id=eq.1');
     if(rows&&rows.length){chatSel.value=rows[0].enabled?'true':'false';chatName.value=rows[0].chat_name||'';chatImg.value=rows[0].chat_image||'';}
+    const bg=await api('azkar_items?select=text&kind=eq.chat_bg&limit=1');
+    const url=(bg&&bg.length&&bg[0].text)||'';
+    document.getElementById('chatBg').value=url.startsWith('data:')?'':url;
+    if(url)document.getElementById('chatBgPrev').innerHTML='<img src="'+url+'" style="width:130px;border-radius:10px;border:1px solid #333">';
   }catch(e){}
+  loadChatMod();
+}
+async function loadChatMod(){
+  const box=document.getElementById('chatMod');
+  try{
+    const rows=await api('azkar_chat_messages?select=id,created_at,sender,kind,body,deleted&order=id.desc&limit=20');
+    box.innerHTML='<label>آخر الرسايل</label>'+(rows||[]).map(function(r){
+      const safe=String(r.sender||'').replace(/[^\p{L}\p{N} _-]/gu,'');
+      return '<div class="item"><b>'+esc(r.sender)+'</b> '+esc(r.body||('['+r.kind+']'))+
+        '<small>'+new Date(r.created_at).toLocaleString('ar-EG')+'</small>'+
+        (r.deleted?'<div style="margin-top:6px;color:#888">محذوفة</div>':
+        '<div style="margin-top:6px"><button onclick="delMsg('+r.id+')">حذف</button> '+
+        '<button onclick="banUser(\''+safe+'\')">منع العضو</button></div>')+'</div>';
+    }).join('');
+    if(!rows||!rows.length)box.innerHTML+='<small>مفيش رسايل لسه.</small>';
+  }catch(e){box.innerHTML='<small>'+esc(e.message)+'</small>';}
+}
+async function delMsg(id){
+  try{await api('azkar_chat_messages?id=eq.'+id,{method:'PATCH',body:JSON.stringify({deleted:true})});log('الرسالة اتحذفت ✓');loadChatMod();}
+  catch(e){log('خطأ: '+e.message);}
+}
+async function banUser(name){
+  try{await api('azkar_chat_bans',{method:'POST',body:JSON.stringify({name:name}),headers:{'Prefer':'resolution=merge-duplicates,return=representation'}});log('اتمنع: '+name);loadChatMod();}
+  catch(e){log('خطأ: '+e.message);}
 }
 async function loadNotifs(){
   try{
