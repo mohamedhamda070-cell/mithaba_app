@@ -4,7 +4,7 @@
 import sys, os
 from PIL import Image
 
-BG = (11, 15, 13, 255)  # #0B0F0D
+BG = (26, 29, 27, 255)  # #1A1D1B
 RES = 'android/app/src/main/res'
 
 def trimmed(im):
@@ -64,7 +64,7 @@ def main(path):
     with open(f'{RES}/values/colors.xml', 'w') as f:
         f.write('''<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#0B0F0D</color>
+    <color name="ic_launcher_background">#1A1D1B</color>
 </resources>
 ''')
     print('icons built')
