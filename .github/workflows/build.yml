@@ -17,11 +17,14 @@ jobs:
 
       - name: فك ضغط الكود المصدري (لو موجود)
         run: |
-          if [ -f source.zip ]; then
+          if [ -f source.b64 ]; then
+            base64 -d source.b64 > /tmp/source.zip
+          fi
+          if [ -f source.zip ] || [ -f /tmp/source.zip ]; then
             mkdir -p /tmp/src
-            unzip -o -q source.zip -d /tmp/src
+            unzip -o -q /tmp/source.zip -d /tmp/src
             cp -a /tmp/src/. ./
-            rm -f source.zip
+            rm -f source.zip source.b64
             git config user.name "mithaba-bot"
             git config user.email "bot@users.noreply.github.com"
             git add -A
@@ -39,6 +42,24 @@ jobs:
           flutter-version: '3.50.3'
           channel: stable
           cache: true
+
+      - name: تنزيل الخطوط
+        run: |
+          mkdir -p assets/fonts
+          cd assets/fonts
+          curl -sSL -o Amiri-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf
+          curl -sSL -o Amiri-Bold.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Bold.ttf
+          curl -sSL -o Cairo-VF.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/cairo/Cairo%5Bslnt,wght%5D.ttf"
+          python3 -m pip install --quiet fonttools
+          python3 -c "
+          from fontTools.ttLib import TTFont
+          from fontTools.varLib.instancer import instantiateVariableFont
+          for w in [400,600,700,800,900]:
+              f=TTFont('Cairo-VF.ttf')
+              instantiateVariableFont(f,{'wght':w,'slnt':0},inplace=False).save('Cairo-%d.ttf'%w)
+          "
+          rm -f Cairo-VF.ttf
+          ls -la
 
       - name: تنزيل الحزم
         run: flutter pub get
