@@ -28,8 +28,21 @@ class BannerCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(Icons.campaign_outlined,
-                    size: u(context, 17), color: p.gold),
+                if (b.imageUrl != null && b.imageUrl!.isNotEmpty)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(u(context, 9)),
+                    child: Image.network(
+                      b.imageUrl!,
+                      width: u(context, 40),
+                      height: u(context, 40),
+                      fit: BoxFit.cover,
+                      errorBuilder: (c, e, s) => Icon(Icons.campaign_outlined,
+                          size: u(context, 17), color: p.gold),
+                    ),
+                  )
+                else
+                  Icon(Icons.campaign_outlined,
+                      size: u(context, 17), color: p.gold),
                 SizedBox(width: u(context, 9)),
                 Expanded(
                   child: Column(
