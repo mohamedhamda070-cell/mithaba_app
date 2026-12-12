@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_controller.dart';
+import '../core/app_settings.dart';
 import '../core/format.dart';
 import '../core/prayer_calculator.dart';
 import 'adhan_screen.dart';
@@ -107,11 +108,15 @@ class _Header extends StatelessWidget {
           ),
           SizedBox(width: u(context, 6)),
           _RoundBtn(
-            icon: Theme.of(context).brightness == Brightness.dark
-                ? Icons.dark_mode_outlined
-                : Icons.light_mode_outlined,
-            onTap: onSettings,
-            active: true,
+            icon: Icons.light_mode_rounded,
+            onTap: () => c.update((s) => s.theme = ThemeChoice.light),
+            active: Theme.of(context).brightness == Brightness.light,
+          ),
+          SizedBox(width: u(context, 4)),
+          _RoundBtn(
+            icon: Icons.dark_mode_rounded,
+            onTap: () => c.update((s) => s.theme = ThemeChoice.dark),
+            active: Theme.of(context).brightness == Brightness.dark,
           ),
         ],
       ),

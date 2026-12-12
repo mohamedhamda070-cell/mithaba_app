@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'core/app_controller.dart';
 import 'services/notifications_service.dart';
 import 'ui/adhan_screen.dart';
+import 'ui/athkar_screen.dart';
+import 'ui/downloads_screen.dart';
 import 'ui/home_screen.dart';
 import 'ui/placeholder_screen.dart';
 import 'ui/qibla_screen.dart';
@@ -104,11 +106,8 @@ class _ShellState extends State<Shell> {
         icon: Icons.menu_book_outlined,
       ),
       const QiblaScreen(),
-      const ComingSoonScreen(
-        title: 'الأذكار',
-        note: 'المرحلة الثانية — أذكار الصباح والمساء والنوم والصلاة، من القرآن والسنة الصحيحة.',
-        icon: Icons.blur_circular_outlined,
-      ),
+      const AthkarScreen(),
+      const DownloadsScreen(),
     ];
     return Scaffold(
       body: SafeArea(
