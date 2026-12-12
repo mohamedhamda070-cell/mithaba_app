@@ -30,26 +30,48 @@ class AppController extends ChangeNotifier {
 
   Future<void> init() async {
     settings = await AppSettings.load();
-    await NotificationsService.init();
-    if (settings.useGps) {
-      final loc = await LocationService.current();
-      if (loc != null) {
-        settings.gpsLat = loc.lat;
-        settings.gpsLng = loc.lng;
-        settings.gpsName = loc.label ?? 'موقعي الحالي';
-        await settings.save();
-      } else {
-        settings.useGps = false;
-        locationNote = 'تعذّر تحديد الموقع — تم استخدام ${settings.city.name}';
-      }
-    }
+
+    // ١) نعرض المواقيت فورًا بالمدينة المحفوظة (القاهرة افتراضيًا)
+    //    من غير ما نستنى الـGPS أو الإشعارات — الشاشة عمرها ما تفضل فاضية.
     recompute();
-    unawaited(NotificationsService.requestPermissions());
-    unawaited(NotificationsService.scheduleAll(settings));
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
     ready = true;
     notifyListeners();
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+
+    // ٢) بعد كده نكمل التهيئة في الخلفية بحد أقصى للانتظار
+    unawaited(_initServices());
+  }
+
+  Future<void> _initServices() async {
+    try {
+      await NotificationsService.init().timeout(const Duration(seconds: 6));
+    } catch (_) {}
+
+    if (settings.useGps) {
+      try {
+        final loc = await LocationService.current()
+            .timeout(const Duration(seconds: 5));
+        if (loc != null) {
+          settings.gpsLat = loc.lat;
+          settings.gpsLng = loc.lng;
+          settings.gpsName = loc.label ?? 'موقعي الحالي';
+          locationNote = null;
+          await settings.save();
+        } else {
+          settings.useGps = false;
+          locationNote = 'الموقع غير متاح — بمواقيت ${settings.city.name}';
+        }
+      } catch (_) {
+        settings.useGps = false;
+        locationNote = 'الموقع غير متاح — بمواقيت ${settings.city.name}';
+      }
+      recompute();
+      notifyListeners();
+    }
+
+    unawaited(NotificationsService.requestPermissions());
+    unawaited(NotificationsService.scheduleAll(settings));
   }
 
   PrayerTimes _compute(DateTime day) => PrayerCalculator.compute(
