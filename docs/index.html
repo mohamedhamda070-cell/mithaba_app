@@ -60,6 +60,10 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--mut
 
 <div class="card">
   <h2>الشات الجماعي</h2>
+  <label>اسم الجروب</label>
+  <input id="chatName" placeholder="جروب أذكار الصلاة">
+  <label>صورة الجروب (رابط)</label>
+  <input id="chatImg" placeholder="https://...">
   <div class="switch">
     <select id="chatSel"><option value="true">مفتوح</option><option value="false">مقفول</option></select>
     <button onclick="saveChat()">حفظ</button>
@@ -79,7 +83,7 @@ function showKeyCard(on){document.getElementById('keyCard').style.display=on?'bl
 function saveKey(){
   const v=document.getElementById('keyInp').value.trim();
   if(!v){log('اكتب الرمز الأول');return;}
-  DASH=v;localStorage.setItem('azkar_dash_key',DASH);showKeyCard(false);log('تم حفظ الرمز ✓');loadNotifs();
+  DASH=v;localStorage.setItem('azkar_dash_key',DASH);showKeyCard(false);log('تم حفظ الرمز ✓');loadNotifs();loadChat();
 }
 function log(m){document.getElementById('log').textContent=m;}
 async function api(path,opts={}){
@@ -111,9 +115,15 @@ async function sendNotif(){
 }
 async function saveChat(){
   try{
-    await api('azkar_chat_state?id=eq.1',{method:'PATCH',body:JSON.stringify({enabled:chatSel.value==='true',updated_at:new Date().toISOString()})});
+    await api('azkar_chat_state?id=eq.1',{method:'PATCH',body:JSON.stringify({enabled:chatSel.value==='true',chat_name:chatName.value,chat_image:chatImg.value||null,updated_at:new Date().toISOString()})});
     log('تم حفظ حالة الشات ✓');
   }catch(e){log('خطأ: '+e.message);}
+}
+async function loadChat(){
+  try{
+    const rows=await api('azkar_chat_state?select=enabled,chat_name,chat_image&id=eq.1');
+    if(rows&&rows.length){chatSel.value=rows[0].enabled?'true':'false';chatName.value=rows[0].chat_name||'';chatImg.value=rows[0].chat_image||'';}
+  }catch(e){}
 }
 async function loadNotifs(){
   try{
@@ -123,7 +133,7 @@ async function loadNotifs(){
   }catch(e){}
 }
 function esc(s){return String(s||'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
-if(DASH){showKeyCard(false);loadNotifs();}else{showKeyCard(true);log('اكتب رمز اللوحة عشان تقدر تنشر.');}
+if(DASH){showKeyCard(false);loadNotifs();loadChat();}else{showKeyCard(true);log('اكتب رمز اللوحة عشان تقدر تنشر.');}
 </script>
 </body>
 </html>
