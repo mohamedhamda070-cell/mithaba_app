@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة تحكم أذكار الصلاة</title>
+<style>
+:root{--bg:#070C0B;--card:#101A18;--line:#1e2b28;--gold:#D9B873;--gold2:#F0DCB0;--teal:#2F8A74;--text:#F2F6F4;--muted:#82948E}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Cairo","Segoe UI",Tahoma,sans-serif;padding:18px}
+h1{font-size:20px;margin:0 0 4px}
+p.sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 12px;color:var(--gold)}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
+input,textarea,select{width:100%;background:#0B1311;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px;font-family:inherit;font-size:13px}
+textarea{min-height:74px;resize:vertical}
+button{margin-top:12px;background:linear-gradient(180deg,var(--teal),#25715f);color:#07110E;border:0;border-radius:999px;padding:10px 20px;font-family:inherit;font-weight:800;font-size:13px;cursor:pointer}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1;min-width:150px}
+#log{margin-top:12px;font-size:12px;color:var(--muted);white-space:pre-wrap;line-height:1.7}
+.item{border-top:1px solid var(--line);padding:10px 0;font-size:13px}
+.item small{color:var(--muted);display:block;margin-top:4px}
+.switch{display:flex;align-items:center;gap:10px;margin-top:6px}
+</style>
+</head>
+<body>
+<h1>لوحة تحكم أذكار الصلاة</h1>
+<p class="sub">بانر الرئيسية · إرسال إشعار · تشغيل وإيقاف الشات</p>
+
+<div class="card">
+  <h2>بانر الرئيسية</h2>
+  <label>العنوان</label>
+  <input id="bTitle" placeholder="مثال: صلاة الجمعة ١٢:٣٠">
+  <label>النص</label>
+  <textarea id="bBody" placeholder="نص قصير يظهر في الرئيسية"></textarea>
+  <label>رابط صورة (اختياري)</label>
+  <input id="bImg" placeholder="https://...">
+  <button onclick="saveBanner()">حفظ ونشر البانر</button>
+  <button class="ghost" onclick="hideBanner()">إخفاء البانر</button>
+</div>
+
+<div class="card">
+  <h2>إرسال إشعار</h2>
+  <label>عنوان الإشعار</label>
+  <input id="nTitle" placeholder="عنوان قصير">
+  <label>نص الإشعار</label>
+  <textarea id="nBody" placeholder="النص اللي يظهر في شريط الإشعارات"></textarea>
+  <button onclick="sendNotif()">إرسال</button>
+  <div id="notifs"></div>
+</div>
+
+<div class="card">
+  <h2>الشات الجماعي</h2>
+  <div class="switch">
+    <select id="chatSel"><option value="true">مفتوح</option><option value="false">مقفول</option></select>
+    <button onclick="saveChat()">حفظ</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>السجل</h2>
+  <div id="log">جاهز.</div>
+</div>
+
+<script>
+const URL_BASE='https://xusgsvqawxabvmqinlvo.supabase.co';
+const KEY='sb_publishable_H6IGFl4elqSCYAixzEUn_Q_cDfPbORV';
+const DASH='azk-9f3c71d2';
+function log(m){document.getElementById('log').textContent=m;}
+async function api(path,opts={}){
+  const r=await fetch(URL_BASE+'/rest/v1/'+path,{...opts,headers:{
+    'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json',
+    'Prefer':'return=representation','x-azkar-key':DASH,...(opts.headers||{})}});
+  const t=await r.text();
+  if(!r.ok) throw new Error(r.status+' '+t);
+  return t?JSON.parse(t):null;
+}
+async function saveBanner(){
+  try{
+    await api('azkar_banners?active=eq.true',{method:'PATCH',body:JSON.stringify({active:false})});
+    const row={title:bTitle.value,body:bBody.value,image_url:bImg.value||null,active:true};
+    await api('azkar_banners',{method:'POST',body:JSON.stringify(row)});
+    log('تم نشر البانر ✓');
+  }catch(e){log('خطأ: '+e.message);}
+}
+async function hideBanner(){
+  try{await api('azkar_banners?active=eq.true',{method:'PATCH',body:JSON.stringify({active:false})});log('تم إخفاء البانر ✓');}
+  catch(e){log('خطأ: '+e.message);}
+}
+async function sendNotif(){
+  try{
+    if(!nTitle.value.trim()||!nBody.value.trim()){log('اكتب عنوان ونص');return;}
+    await api('azkar_notifications',{method:'POST',body:JSON.stringify({title:nTitle.value,body:nBody.value})});
+    log('تم إرسال الإشعار ✓');nTitle.value='';nBody.value='';loadNotifs();
+  }catch(e){log('خطأ: '+e.message);}
+}
+async function saveChat(){
+  try{
+    await api('azkar_chat_state?id=eq.1',{method:'PATCH',body:JSON.stringify({enabled:chatSel.value==='true',updated_at:new Date().toISOString()})});
+    log('تم حفظ حالة الشات ✓');
+  }catch(e){log('خطأ: '+e.message);}
+}
+async function loadNotifs(){
+  try{
+    const rows=await api('azkar_notifications?select=id,title,body,created_at&order=id.desc&limit=8');
+    document.getElementById('notifs').innerHTML=(rows||[]).map(r=>
+      '<div class="item"><b>'+esc(r.title)+'</b>'+esc(r.body)+'<small>'+new Date(r.created_at).toLocaleString('ar-EG')+'</small></div>').join('');
+  }catch(e){}
+}
+function esc(s){return String(s||'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
+loadNotifs();
+</script>
+</body>
+</html>
