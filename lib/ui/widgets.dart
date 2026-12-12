@@ -180,6 +180,7 @@ class BottomNav extends StatelessWidget {
     ('المصحف', Icons.menu_book_outlined),
     ('القبلة', Icons.explore_outlined),
     ('الأذكار', Icons.blur_circular_outlined),
+    ('الميديا', Icons.live_tv_rounded),
     ('التحميلات', Icons.download_rounded),
   ];
 
