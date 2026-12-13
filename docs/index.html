@@ -76,6 +76,12 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--mut
 </div>
 
 <div class="card">
+  <h2>الأجهزة المسجلة</h2>
+  <label>إشعار تجربة لجهاز واحد بس (مش بث لكل الأجهزة)</label>
+  <div id="devs"><small>جارٍ التحميل…</small></div>
+</div>
+
+<div class="card">
   <h2>السجل</h2>
   <div id="log">جاهز.</div>
 </div>
@@ -88,7 +94,7 @@ function showKeyCard(on){document.getElementById('keyCard').style.display=on?'bl
 function saveKey(){
   const v=document.getElementById('keyInp').value.trim();
   if(!v){log('اكتب الرمز الأول');return;}
-  DASH=v;localStorage.setItem('azkar_dash_key',DASH);showKeyCard(false);log('تم حفظ الرمز ✓');loadNotifs();loadChat();
+  DASH=v;localStorage.setItem('azkar_dash_key',DASH);showKeyCard(false);log('تم حفظ الرمز ✓');loadNotifs();loadChat();loadDevs();
 }
 function log(m){document.getElementById('log').textContent=m;}
 async function api(path,opts={}){
@@ -146,6 +152,44 @@ async function sendFcm(title,body){
   }
   return {ok:ok,fail:fail};
 }
+async function sendFcmOne(token,title,body){
+  const rows=await api('azkar_fcm?select=sa_json&id=eq.1');
+  if(!rows||!rows.length) throw new Error('مفتاح FCM مش متخزن');
+  const sa=rows[0].sa_json;
+  const at=await googleAccessToken(sa);
+  const res=await fetch('https://fcm.googleapis.com/v1/projects/'+sa.project_id+'/messages:send',{
+    method:'POST',headers:{'Authorization':'Bearer '+at,'Content-Type':'application/json'},
+    body:JSON.stringify({message:{token:token,notification:{title:title,body:body},
+      android:{priority:'HIGH',notification:{channel_id:'azkar_push_v1',sound:'azkar_notif',default_vibrate_timings:false,vibrate_timings_millis:[0,500,200,500]}}}})
+  });
+  const t=await res.text();
+  return {ok:res.ok,status:res.status,text:t};
+}
+let DEVS=[];
+async function loadDevs(){
+  const box=document.getElementById('devs');
+  if(!box) return;
+  try{
+    const rows=await api('azkar_devices?select=token,platform,updated_at&order=updated_at.desc');
+    DEVS=rows||[];
+    if(!DEVS.length){box.innerHTML='<small>مفيش أجهزة متسجلة لسه.</small>';return;}
+    box.innerHTML=DEVS.map(function(d,i){
+      const short=String(d.token).slice(0,10)+'…'+String(d.token).slice(-4);
+      return '<div class="item"><b>'+esc(short)+'</b><small>'+esc(d.platform||'')+' · '+
+        (d.updated_at?new Date(d.updated_at).toLocaleString('ar-EG'):'')+'</small>'+
+        '<div style="margin-top:6px"><button onclick="testDev('+i+')">تجربة</button></div></div>';
+    }).join('');
+  }catch(e){box.innerHTML='<small>'+esc(e.message)+'</small>';}
+}
+async function testDev(i){
+  const d=DEVS[i];
+  if(!d){log('الجهاز مش موجود — اعمل تحديث للصفحة');return;}
+  try{
+    log('بيبعت تجربة للجهاز ده…');
+    const r=await sendFcmOne(d.token,'إشعار تجربة من أذكار الصلاة','لو الإشعار ده وصل بصوت وهزاز، يبقى الإشعارات شغالة.');
+    log(r.ok?'الإشعار اتبعت للجهاز ده ✓':('فشل: '+r.status+' '+String(r.text||'').slice(0,160)));
+  }catch(e){log('خطأ: '+e.message);}
+}
 async function sendNotif(){
   try{
     if(!nTitle.value.trim()||!nBody.value.trim()){log('اكتب عنوان ونص');return;}
@@ -158,7 +202,7 @@ async function sendNotif(){
     }nTitle.value='';nBody.value='';loadNotifs();
   }catch(e){log('خطأ: '+e.message);}
 }
-async let BG_DATA='';
+let BG_DATA='';
 async function saveChat(){
   try{
     await api('azkar_chat_state?id=eq.1',{method:'PATCH',body:JSON.stringify({enabled:chatSel.value==='true',chat_name:chatName.value,chat_image:chatImg.value||null,updated_at:new Date().toISOString()})});
@@ -228,7 +272,7 @@ async function loadNotifs(){
   }catch(e){}
 }
 function esc(s){return String(s||'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
-if(DASH){showKeyCard(false);loadNotifs();loadChat();}else{showKeyCard(true);log('اكتب رمز اللوحة عشان تقدر تنشر.');}
+if(DASH){showKeyCard(false);loadNotifs();loadChat();loadDevs();}else{showKeyCard(true);log('اكتب رمز اللوحة عشان تقدر تنشر.');}
 </script>
 </body>
 </html>
