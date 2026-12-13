@@ -145,7 +145,7 @@ async function sendFcm(title,body){
       const res=await fetch('https://fcm.googleapis.com/v1/projects/'+sa.project_id+'/messages:send',{
         method:'POST',headers:{'Authorization':'Bearer '+at,'Content-Type':'application/json'},
         body:JSON.stringify({message:{token:d.token,notification:{title:title,body:body},
-          android:{priority:'HIGH',notification:{channel_id:'azkar_push_v1',sound:'azkar_notif',default_vibrate_timings:false,vibrate_timings_millis:[0,500,200,500]}}}})
+          android:{priority:'HIGH',notification:{channel_id:'azkar_push_v1',sound:'azkar_notif'}}}})
       });
       if(res.ok) ok++; else fail++;
     }catch(e){fail++;}
@@ -160,7 +160,7 @@ async function sendFcmOne(token,title,body){
   const res=await fetch('https://fcm.googleapis.com/v1/projects/'+sa.project_id+'/messages:send',{
     method:'POST',headers:{'Authorization':'Bearer '+at,'Content-Type':'application/json'},
     body:JSON.stringify({message:{token:token,notification:{title:title,body:body},
-      android:{priority:'HIGH',notification:{channel_id:'azkar_push_v1',sound:'azkar_notif',default_vibrate_timings:false,vibrate_timings_millis:[0,500,200,500]}}}})
+      android:{priority:'HIGH',notification:{channel_id:'azkar_push_v1',sound:'azkar_notif'}}}})
   });
   const t=await res.text();
   return {ok:res.ok,status:res.status,text:t};
